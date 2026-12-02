@@ -28,7 +28,7 @@ Die Anwendung besteht aus zwei Komponenten, die gemeinsam in einem Docker-Contai
 - ✅ **FastAPI** – Asynchrone, performante Web-API mit automatischer OpenAPI-/Swagger-Dokumentation
 - ✅ **Streamlit-Dashboard** – Mehrseitiges Analyse-Dashboard für Raumklima, Wetter und Energie
 - ✅ **PostgreSQL** – Zuverlässige Datenbankanbindung mit Connection Pooling (`psycopg`)
-- ✅ **Service Layer Architektur** – Saubere Trennung von API-Routen, Business-Logik, Prognose-Engine und Datenbankzugriff
+- ✅ **Service Layer Architektur** – Saubere Trennung von API-Routen, Business-Logik, Prognose-Engine und Datenbankzugriff 
 - ✅ **Energieprognose-Engine** – Datenanalyse und Vorhersagemodelle auf Basis von `numpy`, `pandas` und `scikit-learn`
 - ✅ **OData-Filterung** – Unterstützung für `$filter`, `$orderby`, `$top`, `$skip`, `$count` sowie `/api/$metadata`
 - ✅ **SQL-Injection-Prävention** – Parametrisierte SQL-Abfragen und Whitelist-Validierung für Query-Parameter

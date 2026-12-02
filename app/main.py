@@ -16,6 +16,7 @@ from app.api import (
     routes,
     weather_routes,
     weather_forecast_routes,
+    chat_routes,
 )
 
 from app.config import settings
@@ -77,7 +78,7 @@ def create_app() -> FastAPI:
     app.include_router(energy_forecast_routes.router)
     app.include_router(room_forecast_routes.router)
     app.include_router(weather_forecast_routes.router)
-
+    app.include_router(chat_routes.router)
     def custom_openapi():
         """Generate OpenAPI schema with ordered tag groups and dynamic datetime defaults."""
         openapi_schema = get_openapi(
