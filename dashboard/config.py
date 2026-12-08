@@ -14,7 +14,7 @@ API_BASE_URL = os.getenv(
 ).rstrip("/")
 
 API_USERNAME = os.getenv("API_USERNAME", "admin")
-API_PASSWORD = os.getenv("API_PASSWORD", "98558979c")
+API_PASSWORD = os.getenv("API_PASSWORD", "pw_admin")
 
 REQUEST_TIMEOUT = 40
 
