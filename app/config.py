@@ -26,7 +26,7 @@ class Settings:
     
     # Auth
     BASIC_AUTH_USERNAME: str = os.getenv("BASIC_AUTH_USERNAME", "admin")
-    BASIC_AUTH_PASSWORD: str = os.getenv("BASIC_AUTH_PASSWORD", "pw_admin")
+    BASIC_AUTH_PASSWORD: str = os.getenv("BASIC_AUTH_PASSWORD", "98558979c")
     
     # Pagination
     DEFAULT_PAGE_SIZE: int = int(os.getenv("DEFAULT_PAGE_SIZE", "1000"))

@@ -7,6 +7,8 @@ import re
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List
 
+from app.services.hierarchy_service import get_building_hierarchy
+
 import httpx
 
 from app.services.measurement_service import (
@@ -192,6 +194,16 @@ async def tool_get_room_summary(
         "metrics": summary,
     }
 
+async def tool_get_building_hierarchy(
+    building_id: str | None = None,
+    room_id: str | None = None,
+) -> Dict[str, Any]:
+    """Liefert den Standortbaum Campus -> Gebäude -> Etagen -> Räume."""
+    b_id = normalize_building_id(building_id)
+    r_id = (room_id or "").strip() or None
+    res = await get_building_hierarchy(building_id=b_id, room_id=r_id)
+    return res.model_dump(by_alias=True, exclude_none=True)
+
 
 async def tool_compare_rooms(
     sensor_type: str = "temperature",
@@ -306,13 +318,14 @@ ROUTER_SCHEMA = {
                 "tool_get_room_summary",
                 "tool_list_rooms",
                 "tool_get_weather",
+                "tool_get_building_hierarchy",
                 "none",
             ],
         },
         "room_id": {"type": "string"},
         "building_id": {
             "type": "string",
-            "enum": ["A", "B", "C", "M", "ALL"],
+            "enum": ["A", "B", "C", "M", "OAI", "ALL"],
         },
         "sensor_type": {
             "type": "string",
@@ -340,6 +353,7 @@ async def ask_kicagem_assistant(history: List[Dict[str, Any]]) -> str:
         "- 'tool_list_rooms': Liste vorhandener Räume/Gebäude.\n"
         "- 'tool_get_weather': Außentemperatur, Wind, Wetter.\n"
         "- 'none': Nur Begrüßung ohne Datenbezug.\n"
+        "- 'tool_get_building_hierarchy': Campus-Aufbau, Gebäude, Etagen/Flure oder Suche, auf welcher Etage/in welchem Gebäude ein Raum liegt.\n"
         "Setze 'building_id' auf 'A', 'B', 'C', 'M' oder 'ALL'. "
         "Setze 'room_id' auf '' wenn kein einzelner Raum genannt ist. "
         "Setze 'sensor_type' auf 'ALL' bei Berichten, sonst auf den passenden Sensor. "
@@ -398,6 +412,11 @@ async def ask_kicagem_assistant(history: List[Dict[str, Any]]) -> str:
                 building_id=building_id or "A",
                 hours_back=hours_back,
             )
+        elif tool_name == "tool_get_building_hierarchy":
+            tool_result = await tool_get_building_hierarchy(
+            building_id=building_id,
+            room_id=room_id,
+             )
 
         answer_system_prompt = (
             "Du bist der KICAGEM IoT-Gebäudeassistent der HWG Ludwigshafen. "

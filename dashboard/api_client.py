@@ -241,5 +241,20 @@ class APIClient:
             params=params,
         )
 
+    def get_building_hierarchy(
+            self,
+            odata_filter: Optional[str] = None,
+            building_id: Optional[str] = None,
+            room_id: Optional[str] = None,
+        ) -> dict:
+            """Ruft die verschachtelte Campus-Gebäude-Etagen-Raum-Hierarchie ab."""
+            params: dict[str, Any] = {}
+            if odata_filter:
+                params["$filter"] = odata_filter
+            if building_id:
+                params["building_id"] = building_id
+            if room_id:
+                params["room_id"] = room_id
+            return self.get("/api/BuildingHierarchy", params=params)
 
 api = APIClient()
