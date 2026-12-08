@@ -282,20 +282,41 @@ async def get_metadata(
 # Building & Room Management: GET /Rooms
 # ============================================================
 
+# ============================================================
+# Building & Room Management: GET /Rooms
+# ============================================================
+
 @router.get(
     "/Rooms",
     response_model=RoomResponse,
     tags=["Building & Room Management"]
 )
 async def get_rooms(
-    filter: Optional[str] = Query(None, alias="$filter"),
-    orderby: Optional[str] = Query(None, alias="$orderby"),
+    filter: Optional[str] = Query(
+        None,
+        alias="$filter",
+        description="OData filter expression (e.g., BuildingID eq 'A')"
+    ),
+    orderby: Optional[str] = Query(
+        None,
+        alias="$orderby",
+        description="OData sort order (e.g., RoomID asc)"
+    ),
     top: Optional[int] = Query(
         settings.DEFAULT_PAGE_SIZE,
-        alias="$top"
+        alias="$top",
+        description="Maximum number of rooms to return"
     ),
-    skip: Optional[int] = Query(0, alias="$skip"),
-    count: Optional[bool] = Query(True, alias="$count"),
+    skip: Optional[int] = Query(
+        0,
+        alias="$skip",
+        description="Number of rooms to skip for pagination"
+    ),
+    count: Optional[bool] = Query(
+        True,
+        alias="$count",
+        description="Include total count of matching rooms"
+    ),
     _user: str = Depends(verify_basic_auth),
 ):
     """Get all rooms with optional OData filtering."""
