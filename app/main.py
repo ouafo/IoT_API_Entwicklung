@@ -10,6 +10,10 @@ from fastapi.responses import JSONResponse
 from fastapi.openapi.utils import get_openapi
 from starlette.requests import Request
 
+from app.api import hierarchy_routes
+
+
+
 from app.api import (
     energy_forecast_routes,
     room_forecast_routes,
@@ -79,6 +83,8 @@ def create_app() -> FastAPI:
     app.include_router(room_forecast_routes.router)
     app.include_router(weather_forecast_routes.router)
     app.include_router(chat_routes.router)
+    app.include_router(hierarchy_routes.router)
+    
     def custom_openapi():
         """Generate OpenAPI schema with ordered tag groups and dynamic datetime defaults."""
         openapi_schema = get_openapi(
