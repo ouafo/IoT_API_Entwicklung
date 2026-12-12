@@ -52,6 +52,23 @@ def format_value(value, unit):
     return f"{float(value):.2f} {unit}"
 
 
+@st.cache_data(ttl=300)
+def load_room_types() -> dict[str, str]:
+    """Lädt das Attribut RoomType für alle Räume über GET /api/Rooms."""
+    try:
+        payload = api.get_rooms() if hasattr(api, "get_rooms") else api.get("/api/Rooms")
+        items = payload.get("value", []) if isinstance(payload, dict) else []
+        mapping: dict[str, str] = {}
+        for item in items:
+            r_id = str(item.get("RoomID") or item.get("room_id") or "").strip()
+            r_type = str(item.get("RoomType") or item.get("room_type") or "").strip()
+            if r_id and r_type:
+                mapping[r_id] = r_type
+        return mapping
+    except Exception:
+        return {}
+
+
 # ---------------------------------------------------------
 # SIDEBAR
 # ---------------------------------------------------------
@@ -69,6 +86,7 @@ with st.sidebar:
     st.divider()
 
     if st.button("🔄 Aktualisieren", use_container_width=True):
+        st.cache_data.clear()
         st.rerun()
 
 
@@ -80,13 +98,13 @@ st.title("🌡️ Raumklimaprognosen (Wochenvorschau)")
 st.markdown(
     "Berechnet aus den letzten historischen Datensätzen des ausgewählten Raums "
     "den erwarteten Verlauf in **genau 7 Tagen** (gleicher Wochentag) unter "
-    "Berücksichtigung der festen Raumattribute (**Kapazität, Fläche und Fensteranzahl**)."
+    "Berücksichtigung der festen Raumattribute (**Raumtyp, Kapazität, Fläche und Fensteranzahl**)."
 )
 st.divider()
 
 
 # ---------------------------------------------------------
-# LOAD ROOMS (ONLY room_id)
+# LOAD ROOMS & ENRICH WITH ROOM TYPE FROM GET /api/Rooms
 # ---------------------------------------------------------
 
 try:
@@ -104,12 +122,21 @@ rooms_df = pd.DataFrame(rooms)
 rooms_df["room_id"] = rooms_df["room_id"].astype(str)
 rooms_df = rooms_df.drop_duplicates(subset=["room_id"], keep="first")
 
+room_type_map = load_room_types()
+if "room_type" not in rooms_df.columns:
+    rooms_df["room_type"] = rooms_df["room_id"].map(room_type_map)
+else:
+    rooms_df["room_type"] = rooms_df["room_type"].fillna(rooms_df["room_id"].map(room_type_map))
+
 col_r, col_s, col_n = st.columns(3)
 
 with col_r:
     selected_room = st.selectbox(
         "Raum auswählen",
         options=rooms_df["room_id"].tolist(),
+        format_func=lambda r: (
+            f"{r} ({room_type_map[r]})" if r in room_type_map else r
+        ),
     )
 
 room_info = rooms_df[rooms_df["room_id"] == selected_room].iloc[0].to_dict()
@@ -134,6 +161,12 @@ with col_n:
 # READ-ONLY ROOM ATTRIBUTES & AVAILABLE TIMERANGE
 # ---------------------------------------------------------
 
+fixed_room_type = (
+    room_info.get("room_type")
+    or room_info.get("RoomType")
+    or room_type_map.get(selected_room)
+    or "Nicht hinterlegt"
+)
 fixed_capacity = int(room_info.get("capacity", 40))
 fixed_area = float(room_info.get("area", 100.0))
 fixed_windows = int(room_info.get("window_count", 4))
@@ -150,6 +183,7 @@ except RuntimeError:
 
 st.info(
     f"**Feste Raumattribute für {selected_room}:** "
+    f"Raumtyp **{fixed_room_type}** · "
     f"Kapazität **{fixed_capacity} Personen** · "
     f"Fläche **{fixed_area:.0f} m²** · "
     f"Fenster **{fixed_windows}**"
@@ -272,7 +306,7 @@ fig_overlay.add_trace(
 )
 
 fig_overlay.update_layout(
-    title=f"{sensor_label} – Überlagerter Verlauf ({selected_room})",
+    title=f"{sensor_label} – Überlagerter Verlauf ({selected_room} · {fixed_room_type})",
     xaxis_title="Datum & Uhrzeit (Ausgangsreihe) ↔ Korrespondierender Zeitpunkt (+7 Tage)",
     xaxis_tickangle=-30,
     yaxis_title=f"{sensor_label} ({sensor_unit})",
@@ -343,4 +377,7 @@ table_df = pd.DataFrame({
 
 st.dataframe(table_df, use_container_width=True, hide_index=True)
 
-st.caption("Quelle: KICaGEM On-Demand Room Climate Forecast API (Read-Only PostgreSQL + feste Raumattribute → +7 Tage).")
+st.caption(
+    "Quelle: KICaGEM On-Demand Room Climate Forecast API & GET /api/Rooms "
+    "(Read-Only PostgreSQL + feste Raumattribute → +7 Tage)."
+)
